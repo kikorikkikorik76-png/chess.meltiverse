@@ -20,4 +20,9 @@ for (let g = 0; g < 4; g++) {
   }
 }
 let v = E.start(); for (let i = 0; i < 60 && v; i++) v = E.varStep(v);
-console.log('OK');
+const PZ = eval(require('fs').readFileSync('app/src/main/assets/puzzles.js','utf8') + ';PUZZLES');
+const un = s => ({...s, b: s.b.map(p => p ? {c:p[0], t:p[1], id:+p.slice(2)} : null)});
+for (const z of PZ) { const p = un(z.s), h = z.h.map(un); assert(!E.result(p));
+  assert(!E.moves(p).some(m => (E.result(E.apply(p, m)) || {}).winner === 'w'));
+  assert(h.some(t => p.b.some((_, i) => { const r = E.jump(p, i, t); return r && (E.result(r.state) || {}).why === 'мат'; }))); }
+console.log('OK', PZ.length);

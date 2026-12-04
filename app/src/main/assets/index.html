@@ -1,43 +1,10 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>chess.meltiverse</title><style>
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{background:#120d24;color:#eee9ff;font-family:sans-serif;padding:12px;max-width:520px;margin:auto}
-h1{font-size:22px;text-align:center;margin:6px 0 12px;color:#c9a8ff}
-button,select{background:#2c2152;color:#fff;border:1px solid #5b45a0;border-radius:10px;padding:11px;font-size:15px;width:100%}
-button.on{background:#7c4dff}button:disabled{opacity:.4}
-.row{display:flex;gap:8px;margin:8px 0}label{display:block;margin:10px 0 4px;font-size:13px;color:#a99bd6}
-#board{display:grid;grid-template-columns:repeat(8,1fr);width:100%;aspect-ratio:1;border:3px solid #5b45a0;border-radius:6px;overflow:hidden}
-.c{position:relative;display:flex;align-items:center;justify-content:center;font-size:min(10.2vw,52px);line-height:1;aspect-ratio:1;overflow:hidden;user-select:none}
-.l{background:#e8dcf8;}.d{background:#8a6cc4}
-.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 1px #000}.b{color:#16101f}
-.sel{background:#ffd54f!important}.last{box-shadow:inset 0 0 0 3px #40e0d0}.eat{background:#ff6b81!important}
-.dot::after{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:#1b8f5acc}
-.dot.full::after{width:90%;height:90%;background:none;border:4px solid #1b8f5a}
-#status{text-align:center;margin:10px;min-height:20px}
-#panel{background:#1e1640;border-radius:12px;padding:10px;margin-top:8px}
-input[type=range]{width:100%;margin:10px 0;accent-color:#7c4dff}
-small{color:#a99bd6;display:block;text-align:center}
-.hide{display:none!important}
-</style></head><body>
-<h1>♞ chess.meltiverse</h1>
-<div id="menu">
- <label>Режим</label><select id="mode"><option value="bot">Против бота</option><option value="two">Друг на этом устройстве</option></select>
- <div id="botOpts"><label>Сложность</label><select id="level"><option value="0">Лёгкий</option><option value="1" selected>Средний</option><option value="2">Сложный</option></select>
- <label>Твой цвет</label><select id="color"><option value="w">Белые</option><option value="b">Чёрные</option></select></div>
- <div id="twoOpts" class="hide"><label>Переворот доски</label><select id="flip"><option value="1">Включён</option><option value="0">Выключен</option></select></div>
- <div class="row"><button id="play" class="on">Играть</button></div>
- <div id="panel"><b>Как работает время</b><br><br>Нажми на свою фигуру: можно сходить как обычно или открыть машину времени. Мир переносится в прошлое, будущую или прошлую вариацию, а выбранная фигура остаётся на своей клетке. Если там кто-то стоит, она его съедает (хоть своего, хоть чужого, даже короля). Прыжок тратит ход. Нельзя оставить своего короля под шахом.</div>
-</div>
-<div id="game" class="hide">
- <div id="status"></div><div id="board"></div>
- <div class="row"><button id="tm" disabled>⏳ Машина времени</button></div>
- <div id="panel" class="tp hide">
-  <div class="row"><button data-tab="past">Прошлое</button><button data-tab="fut">Будущие вариации</button><button data-tab="alt">Прошлые вариации</button></div>
-  <select id="line" class="hide"></select>
-  <input type="range" id="slider"><small id="info"></small>
-  <div class="row"><button id="cancel">Отмена</button><button id="go" class="on">Прыгнуть</button></div>
- </div>
- <div class="row"><button id="flipBtn"></button><button id="back">Меню</button></div>
-</div>
-<script src="engine.js"></script><script src="app.js"></script></body></html>
+<title>chess.meltiverse</title><link rel="stylesheet" href="style.css"></head><body>
+<canvas id="stars"></canvas>
+<header id="top"></header>
+<main id="screen"></main>
+<nav id="nav"></nav>
+<div id="modal"></div><div id="toast"></div><div id="warp"></div>
+<script src="engine.js"></script><script src="puzzles.js"></script><script src="meta.js"></script><script src="art.js"></script><script src="app.js"></script>
+</body></html>

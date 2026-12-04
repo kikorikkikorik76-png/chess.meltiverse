@@ -124,21 +124,22 @@ const E = (() => {
   // history: массив позиций прошлого. Уровни: 0 лёгкий, 1 средний, 2 сложный.
   function botAction(s, level, history) {
     const list = moves(s); if (!list.length) return null;
-    const depth = [1, 2, 3][level], noise = [160, 35, 5][level];
+    const o = typeof level === 'object' ? level : [{depth: 1, noise: 160, jump: null}, {depth: 2, noise: 35, jump: 350}, {depth: 3, noise: 5, jump: 220}][level];
+    const depth = o.depth, noise = o.noise;
     let best = null, bv = -1e9;
     for (const m of list) {
       const v = -search(apply(s, m), depth-1, -1e9, 1e9) + Math.random() * noise;
       if (v > bv) { bv = v; best = {move: m}; }
     }
-    if (level > 0) {
+    if (o.jump != null) {
       let jv = -1e9, j = null;
       for (let k = Math.max(0, history.length - 20); k < history.length; k++) for (let i = 0; i < 64; i++) {
         const r = jump(s, i, history[k]); if (!r) continue;
         const end = result(r.state);
-        const v = end ? (end.winner === s.turn ? 1e6 : end.winner ? -1e6 : 0) : -search(r.state, level - 1, -1e9, 1e9);
+        const v = end ? (end.winner === s.turn ? 1e6 : end.winner ? -1e6 : 0) : -search(r.state, Math.min(depth - 1, 2), -1e9, 1e9);
         if (v > jv) { jv = v; j = {jump: {sq: i, target: history[k], k}}; }
       }
-      if (j && jv > bv + [0, 350, 220][level]) return j; // прыгает только ради большой выгоды
+      if (j && jv > bv + o.jump) return j; // прыгает только ради большой выгоды
     }
     return best;
   }
@@ -149,6 +150,7 @@ const E = (() => {
     for (const m of l) { const t = s.b[m.to]; const v = (t ? V[t.t] : 0) + Math.random() * 260; if (v > bv) { bv = v; best = m; } }
     return apply(s, best);
   }
-  return {start, moves, apply, jump, result, inCheck, botAction, varStep, other};
+  const score = s => search(s, 1, -1e9, 1e9) * (s.turn === 'w' ? 1 : -1);
+  return {start, moves, apply, jump, result, inCheck, botAction, varStep, other, score};
 })();
 if (typeof module !== 'undefined') module.exports = E;
