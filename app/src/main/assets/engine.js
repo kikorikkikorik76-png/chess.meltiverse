@@ -71,7 +71,11 @@ const E = (() => {
   }
   const moves = s => pseudo(s).filter(m => !inCheck(apply(s, m), s.turn));
   // Прыжок: мир становится как в target, а фигура с клетки sq остаётся на месте и съедает того, кто там стоит.
-  function jump(cur, sq, target) {
+  // Отпечаток временного момента: расстановка + чей ход
+  const key = s => s.b.map(p => p ? p.c + p.t : '.').join('') + s.turn;
+  // used: моменты, в которые уже путешествовали. Туда больше попасть нельзя.
+  function jump(cur, sq, target, used = []) {
+    if (used.includes(key(target))) return null;
     const p = cur.b[sq]; if (!p || p.c !== cur.turn) return null;
     const b = target.b.slice();
     for (let i = 0; i < 64; i++) if (b[i] && b[i].id === p.id) b[i] = null;
@@ -79,7 +83,8 @@ const E = (() => {
     const s = {b, turn: other(cur.turn), castle: target.castle, ep: -1};
     if (king(b, cur.turn) >= 0 && inCheck(s, cur.turn)) return null;
     if (b.every((x, i) => x === cur.b[i] || (x && cur.b[i] && x.id === cur.b[i].id && x.t === cur.b[i].t))) return null; // мир не изменился
-    return {state: s, eaten};
+    if (used.includes(key(s))) return null;
+    return {state: s, eaten, marks: [key(target), key(s)]};
   }
   function result(s) {
     if (king(s.b, 'w') < 0) return {winner: 'b', why: 'белый король съеден во времени'};
@@ -134,7 +139,7 @@ const E = (() => {
     if (o.jump != null) {
       let jv = -1e9, j = null;
       for (let k = Math.max(0, history.length - 20); k < history.length; k++) for (let i = 0; i < 64; i++) {
-        const r = jump(s, i, history[k]); if (!r) continue;
+        const r = jump(s, i, history[k], o.used || []); if (!r) continue;
         const end = result(r.state);
         const v = end ? (end.winner === s.turn ? 1e6 : end.winner ? -1e6 : 0) : -search(r.state, Math.min(depth - 1, 2), -1e9, 1e9);
         if (v > jv) { jv = v; j = {jump: {sq: i, target: history[k], k}}; }
@@ -151,6 +156,12 @@ const E = (() => {
     return apply(s, best);
   }
   const score = s => search(s, 1, -1e9, 1e9) * (s.turn === 'w' ? 1 : -1);
-  return {start, moves, apply, jump, result, inCheck, botAction, varStep, other, score};
+  // Прошлое после прыжка назад стирается; прошлая вариация заменяет собой настоящее прошлое
+  function travelHistory(hist, cur, spec) {
+    if (spec.tab === 'past') return hist.slice(0, spec.i);
+    if (spec.tab === 'alt') return hist.slice(0, spec.from).concat(spec.line.slice(0, spec.i + 1));
+    return hist.concat([cur]);
+  }
+  return {key, travelHistory, start, moves, apply, jump, result, inCheck, botAction, varStep, other, score};
 })();
 if (typeof module !== 'undefined') module.exports = E;

@@ -11,6 +11,11 @@ assert.strictEqual(r.state.b.filter(Boolean).length, 32);
 // съедает того, кто стоит на клетке в другой линии
 const t = {...s0, b: s0.b.slice()}; t.b[32] = t.b[1]; t.b[1] = null;
 r = E.jump(s, 32, t); assert(r && r.eaten.c === 'b' && r.state.b.filter(Boolean).length === 31);
+// использованный момент закрыт; прошлое стирается
+const j = E.jump(s, 32, s0); assert.strictEqual(E.jump(s, 32, s0, j.marks), null);
+assert.strictEqual(E.travelHistory([1,2,3,4], 5, {tab:'past', i:1}).join(), '1');
+assert.strictEqual(E.travelHistory([1,2,3,4], 5, {tab:'fut'}).join(), '1,2,3,4,5');
+assert.strictEqual(E.travelHistory([1,2,3,4], 5, {tab:'alt', from:1, line:[2,7,8,9], i:1}).join(), '1,2,7');
 // боты играют целые партии, прыжки не ломают состояние
 for (let g = 0; g < 4; g++) {
   let p = E.start(); const h = [];

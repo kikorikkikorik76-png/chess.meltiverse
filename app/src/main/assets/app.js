@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const LINES = 6, DEPTH = 60; // 30 ходов = 60 полуходов
+const LINES = 12, DEPTH = 240; // 120 ходов = 240 полуходов
 const VAL = {p:1,n:3,b:3,r:5,q:9,k:0};
 let G = null, token = 0, tab = 'home', pick = {bot:0, color:'w', flip:true};
 
@@ -21,30 +21,37 @@ function modal(html, buttons) {
   $('modal').querySelectorAll('[data-m]').forEach(el => el.onclick = () => { closeModal(); const f = buttons[el.dataset.m][1]; f && f(); });
 }
 const closeModal = () => $('modal').classList.remove('show');
+let sky = [];
 function stars() {
-  const c = $('stars'); c.width = innerWidth; c.height = innerHeight; const x = c.getContext('2d');
-  for (let i = 0; i < 110; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * .6})`; x.beginPath(); x.arc(Math.random()*c.width, Math.random()*c.height, Math.random()*1.4, 0, 7); x.fill(); }
+  const c = $('stars'); c.width = innerWidth; c.height = innerHeight;
+  sky = Array.from({length:130}, () => ({x:Math.random()*c.width, y:Math.random()*c.height, r:Math.random()*1.5+.2, v:Math.random()*.25+.05, p:Math.random()*7}));
 }
+let beat = 0;
+(function twinkle() {
+  const c = $('stars'), x = c.getContext('2d'); beat += .03; x.clearRect(0, 0, c.width, c.height);
+  for (const s of sky) { s.y = (s.y + s.v) % c.height; x.fillStyle = `rgba(210,225,255,${.25 + .35 * Math.abs(Math.sin(beat + s.p))})`; x.beginPath(); x.arc(s.x, s.y, s.r, 0, 7); x.fill(); }
+  setTimeout(() => requestAnimationFrame(twinkle), 60);
+})();
 
 // ---------- меню ----------
 function on(sel, fn) { $('screen').querySelectorAll(sel).forEach(el => el.onclick = () => { sound('tap'); fn(el); }); }
 function header() {
   $('top').innerHTML = `<div class="logo">chess.meltiverse</div><div class="chip">🔥 ${P.stats.streak}</div><div class="chip">💎 ${P.coins}</div><div class="chip">⭐ ${level()}</div>`;
 }
-const NAV = [['home','🪐','Главная'],['bots','⚔️','Играть'],['puzzles','🧩','Задачи'],['shop','🛍','Лавка'],['profile','👤','Профиль']];
+const NAV = [['home',icon('planet'),'Главная'],['bots',icon('swords'),'Играть'],['puzzles',icon('puzzle'),'Задачи'],['shop',icon('bag'),'Лавка'],['profile',icon('user'),'Профиль']];
 function go(t) {
   token++; G = null; tab = t; closeModal(); header();
   $('nav').style.display = 'flex';
   $('nav').innerHTML = NAV.map(n => `<button data-n="${n[0]}" class="${n[0] === t ? 'on' : ''}"><span>${n[1]}</span>${n[2]}</button>`).join('');
   $('nav').querySelectorAll('button').forEach(b => b.onclick = () => { sound('tap'); go(b.dataset.n); });
-  const s = $('screen'); s.style.animation = 'none'; s.offsetHeight; s.style.animation = '';
+  const s = $('screen'); s.classList.remove('timing'); s.style.animation = 'none'; s.offsetHeight; s.style.animation = '';
   SCREENS[t](); scrollTo(0, 0);
 }
-const card = (id, ic, title, sub, cls = '') => `<button class="card ${cls}" data-id="${id}"><div class="ico">${ic}</div><div class="t"><b>${title}</b><small>${sub}</small></div><div>›</div></button>`;
+const card = (id, ic, title, sub, cls = '') => `<button class="card ${cls}" data-id="${id}"><div class="ico orb">${ic}</div><div class="t"><b>${title}</b><small>${sub}</small></div><div>›</div></button>`;
 const SCREENS = {
   home() {
     const g = giftState(), next = BOTS.findIndex((_, i) => !P.beaten.includes(i)), bi = next < 0 ? 7 : next;
-    $('screen').innerHTML =
+    $('screen').innerHTML = `<div class="banner">${LOGO}<h1>MELTIVERSE</h1><p>шахматы, где время — тоже фигура</p></div>` +
       (P.saved ? card('resume','▶️','Продолжить партию', P.saved.mode === 'bot' ? 'против: ' + BOTS[P.saved.bot].name : 'вдвоём','hero') : '') +
       `<button class="card hero" data-id="next">${avatar(BOTS[bi])}<div class="t"><b>Играть</b><small>Следующий соперник: ${BOTS[bi].name} · ${BOTS[bi].elo}</small></div></button>` +
       (g.ready ? card('gift','🎁',`Подарок дня ${g.day}`, `Забрать +${g.amount} 💎`) : '') +
@@ -93,7 +100,7 @@ const SCREENS = {
   }
 };
 function rules() {
-  modal(`<h3>⏳ Машина времени</h3><p style="text-align:left;line-height:1.5">Нажми на свою фигуру, затем «Машина времени».<br><br>Мир переносится в <b>прошлое</b>, в <b>будущую</b> или <b>прошлую вариацию</b>, а выбранная фигура остаётся на своей клетке.<br><br>Кто стоял там в той линии, тот съеден: свой, чужой, даже король.<br><br>Прыжок тратит ход. Оставить своего короля под шахом нельзя.</p>`, [['Понятно']]);
+  modal(`<h3>⏳ Машина времени</h3><p style="text-align:left;line-height:1.5">Нажми на свою фигуру, затем «Машина времени».<br><br>Мир переносится в <b>прошлое</b>, в <b>будущую</b> или <b>прошлую вариацию</b>, а выбранная фигура остаётся на своей клетке.<br><br>Кто стоял там в той линии, тот съеден: свой, чужой, даже король.<br><br>Прыжок назад <b>стирает</b> всё, что было после этого момента. Использованный момент 🔒 запирается до конца партии.<br><br>Вариации считаются на 120 ходов: 12 веток в будущее и 12 из прошлого.<br><br>Прыжок тратит ход. Оставить своего короля под шахом нельзя.</p>`, [['Понятно']]);
 }
 function twoMenu() {
   modal('<h3>👥 Вдвоём</h3><p class="dim">Переворачивать доску после каждого хода?</p>', [['🔄 С переворотом', () => newGame({mode:'two', flip:true})], ['Без переворота', () => newGame({mode:'two', flip:false})], ['Отмена']]);
@@ -102,7 +109,7 @@ function twoMenu() {
 // ---------- партия ----------
 function theme() { const b = BOARDS[P.board], r = document.documentElement.style; r.setProperty('--sql', b.l); r.setProperty('--sqd', b.d); }
 function newGame(o) {
-  token++; G = Object.assign({hist:[], s:E.start(), sel:null, tm:null, last:[], over:null, say:'', hints:0, done:false}, o);
+  token++; G = Object.assign({hist:[], s:E.start(), used:[], sel:null, tm:null, last:[], over:null, say:'', hints:0, done:false}, o);
   if (G.mode === 'bot') G.say = BOTS[G.bot].say[0];
   build(); newTurn();
 }
@@ -113,26 +120,27 @@ function puzzle(i) {
   newGame({mode:'puzzle', pz:i, me:'w', flip:false, s:unpack(z.s), hist:z.h.map(unpack)});
 }
 function build() {
-  $('nav').style.display = 'none';
-  $('screen').innerHTML = `<div class="player" id="p1"></div><div id="board"></div><div class="player" id="p2"></div><div class="center" id="status"></div>
+  $('nav').style.display = 'none'; $('screen').classList.remove('timing');
+  $('screen').innerHTML = `<div id="timeline"></div><div class="player" id="p1"></div><div id="board"></div><div class="player" id="p2"></div><div class="center" id="status"></div>
     <div class="row"><button class="btn on" id="tm">⏳ Машина времени</button></div>
     <div class="panel" id="tp"><div class="row">${[['past','Прошлое'],['fut','Будущие вариации'],['alt','Прошлые вариации']].map(x => `<button class="btn" data-tab="${x[0]}">${x[1]}</button>`).join('')}</div>
-      <div class="row" id="lines">${Array.from({length:LINES}, (_, i) => `<button class="btn" data-line="${i}">${'αβγδεζ'[i]}</button>`).join('')}</div>
-      <input type="range" id="slider"><div class="row"><button class="btn" id="prev">◀</button><button class="btn" id="next">▶</button></div><div class="center dim" id="info"></div>
+      <div class="row" id="lines">${Array.from({length:LINES}, (_, i) => `<button class="btn" data-line="${i}">${'αβγδεζηθικλμ'[i]}</button>`).join('')}</div>
+      <input type="range" id="slider"><div class="row"><button class="btn" id="prev10">⏪ 10</button><button class="btn" id="prev">◀</button><button class="btn" id="next">▶</button><button class="btn" id="next10">10 ⏩</button></div><div class="center dim" id="info"></div>
       <div class="row"><button class="btn" id="cancel">Отмена</button><button class="btn on" id="jump">Прыгнуть</button></div></div>
-    <div class="row"><button class="btn" id="hint">💡 Подсказка</button><button class="btn" id="flip">🔄 Доска</button><button class="btn" id="quit">🏠 Меню</button></div>`;
+    <div class="row" id="tools"><button class="btn" id="hint">💡 Подсказка</button><button class="btn" id="flip">🔄 Доска</button><button class="btn" id="quit">🏠 Меню</button></div>`;
   scrollTo(0, 0);
   on('#tm', () => { G.tm = {tab: G.hist.length ? 'past' : 'fut', line:0, i:0}; setupSlider(true); render(); });
   on('[data-tab]', el => { G.tm.tab = el.dataset.tab; setupSlider(true); render(); });
   on('[data-line]', el => { G.tm.line = +el.dataset.line; setupSlider(true); render(); });
   $('slider').oninput = () => { G.tm.i = +$('slider').value; render(); };
   const step = d => { G.tm.i = Math.max(0, Math.min(options().length - 1, G.tm.i + d)); setupSlider(false); render(); };
-  on('#prev', () => step(-1)); on('#next', () => step(1));
+  on('#prev', () => step(-1)); on('#next', () => step(1)); on('#prev10', () => step(-10)); on('#next10', () => step(10));
   on('#cancel', () => { G.tm = null; render(); });
   on('#jump', () => {
     const target = options()[G.tm.i]; if (!target) return;
-    const r = E.jump(G.s, G.sel, target); if (!r) return;
-    const sq = G.sel, run = () => doJump(sq, target);
+    const r = E.jump(G.s, G.sel, target, G.used); if (!r) return;
+    const t = G.tm, spec = {tab:t.tab, i:t.i, from:G.from, line:t.tab === 'alt' ? G.alt[t.line].slice() : null};
+    const sq = G.sel, run = () => doJump(sq, target, spec);
     if (r.eaten && r.eaten.t === 'k' && r.eaten.c === G.s.turn) modal('<h3>Это твой король!</h3><p>Если съесть его, ты проиграешь.</p>', [['Отмена'], ['Всё равно прыгнуть', run]]); else run();
   });
   on('#hint', hint); on('#flip', () => { if (G.mode === 'two') { G.flip = !G.flip; toast('Переворот: ' + (G.flip ? 'вкл' : 'выкл')); } else G.rot = !G.rot; render(); });
@@ -142,30 +150,34 @@ const isBot = () => G.mode !== 'two' && G.s.turn !== G.me;
 function newTurn() {
   G.sel = null; G.tm = null; G.mark = null; G.over = E.result(G.s);
   if (!G.over && G.hist.length >= 300) G.over = {winner:null, why:'слишком долгая партия'};
-  if (G.mode !== 'puzzle') { P.saved = G.over ? null : JSON.parse(JSON.stringify({mode:G.mode, bot:G.bot, me:G.me, flip:G.flip, s:G.s, hist:G.hist, last:G.last, hints:G.hints})); save(); }
+  if (G.mode !== 'puzzle') { P.saved = G.over ? null : JSON.parse(JSON.stringify({mode:G.mode, bot:G.bot, me:G.me, flip:G.flip, s:G.s, hist:G.hist, used:G.used, last:G.last, hints:G.hints})); save(); }
   startVariations(); render(); header();
   if (G.mode === 'puzzle') return;
   const t = token;
   if (G.over) setTimeout(() => t === token && finish(), 700);
   else if (isBot()) setTimeout(() => {
     if (t !== token) return;
-    const a = E.botAction(G.s, BOTS[G.bot], G.hist); if (!a) return;
-    if (a.move) doMove(a.move); else { G.say = 'Прыжок во времени!'; doJump(a.jump.sq, a.jump.target); }
+    const a = E.botAction(G.s, Object.assign({used:G.used}, BOTS[G.bot]), G.hist); if (!a) return;
+    if (a.move) doMove(a.move); else { G.say = 'Прыжок во времени!'; doJump(a.jump.sq, a.jump.target, {tab:'past', i:a.jump.k}); }
   }, 550);
 }
 // Фоновый расчёт вариаций маленькими порциями, чтобы интерфейс не лагал
 function startVariations() {
   const t = ++token, h = G.hist, from = Math.max(0, h.length - DEPTH), root = h.length ? h[from] : G.s;
   const mk = r => Array.from({length:LINES}, () => [r]);
-  G.fut = mk(G.s); G.alt = h.length ? mk(root) : [];
+  G.from = from; G.fut = mk(G.s); G.alt = h.length ? mk(root) : [];
   if (G.over || G.mode === 'puzzle') return;
-  const queue = G.fut.concat(G.alt); let i = 0;
+  const queue = G.fut.concat(G.alt), ended = new Set();
+  const open = l => l && !ended.has(l) && l.length <= DEPTH;
   setTimeout(function tick() {
     if (t !== token) return;
-    const end = Date.now() + 10;
-    while (i < queue.length && Date.now() < end) { const line = queue[i], n = line.length <= DEPTH ? E.varStep(line[line.length-1]) : null; if (n) line.push(n); else i++; }
-    if (G.tm && G.tm.tab !== 'past') { setupSlider(false); render(); }
-    if (i < queue.length) setTimeout(tick, 40);
+    const end = Date.now() + 12, watched = () => G.tm && G.tm.tab !== 'past' ? (G.tm.tab === 'fut' ? G.fut : G.alt)[G.tm.line] : null;
+    let line, grew = false;
+    while (Date.now() < end && (line = open(watched()) ? watched() : queue.find(open))) {
+      const n = E.varStep(line[line.length-1]); if (n) { line.push(n); grew = grew || line === watched(); } else ended.add(line);
+    }
+    if (grew) { setupSlider(false); render(); }
+    if (queue.some(open)) setTimeout(tick, 25);
   }, 300);
 }
 const human = () => G.mode !== 'two' ? G.s.turn === G.me : true;
@@ -180,12 +192,12 @@ function doMove(m) {
   if (G.mode === 'puzzle') return solved();
   newTurn();
 }
-function doJump(sq, target) {
-  const r = E.jump(G.s, sq, target); if (!r) return;
+function doJump(sq, target, spec) {
+  const r = E.jump(G.s, sq, target, G.used); if (!r) return;
   const mine = human();
   if (G.mode === 'puzzle') { const e = E.result(r.state); if (!e || e.winner !== 'w') return failPuzzle(); }
   const mover = G.s.turn;
-  G.hist.push(G.s); G.s = r.state; G.last = [sq]; G.anim = null;
+  G.hist = E.travelHistory(G.hist, G.s, spec); G.used.push(...r.marks); G.s = r.state; G.last = [sq]; G.anim = null;
   if (mine && G.mode === 'bot') { track('jumps'); if (r.eaten) { track('eats'); if (r.eaten.t === 'k' && r.eaten.c !== mover) track('kings'); } }
   $('warp').classList.remove('go'); $('warp').offsetWidth; $('warp').classList.add('go'); sound('jump'); buzz([30,40,60]);
   if (r.eaten) toast('🕳 Время съело фигуру!');
@@ -206,9 +218,9 @@ function hint() {
   const cost = 10; if (P.coins < cost) return toast('Нужно 10 💎');
   let sq, text;
   if (G.mode === 'puzzle') {
-    for (let k = G.hist.length - 1; k >= 0 && sq == null; k--) for (let i = 0; i < 64; i++) { const r = E.jump(G.s, i, G.hist[k]); if (!r || (r.eaten && r.eaten.t === 'k')) continue; const e = E.result(r.state); if (e && e.winner === 'w') { sq = i; text = `Прыгни этой фигурой назад на ${G.hist.length - k} полуход(ов)`; break; } }
+    for (let k = G.hist.length - 1; k >= 0 && sq == null; k--) for (let i = 0; i < 64; i++) { const r = E.jump(G.s, i, G.hist[k], G.used); if (!r || (r.eaten && r.eaten.t === 'k')) continue; const e = E.result(r.state); if (e && e.winner === 'w') { sq = i; text = `Прыгни этой фигурой назад на ${G.hist.length - k} полуход(ов)`; break; } }
   } else {
-    const a = E.botAction(G.s, {depth:3, noise:0, jump:200}, G.hist);
+    const a = E.botAction(G.s, {depth:3, noise:0, jump:200, used:G.used}, G.hist);
     if (a.move) { sq = a.move.from; G.mark = [a.move.from, a.move.to]; text = 'Попробуй этот ход'; }
     else { sq = a.jump.sq; text = `Прыжок этой фигурой назад на ${G.hist.length - a.jump.k} полуход(ов)`; }
   }
@@ -268,16 +280,22 @@ function render() {
   let shown = G.s, preview = null;
   if (G.tm) {
     const t = G.tm, list = options(), target = list[t.i], n = list.length;
-    if (target) { preview = E.jump(G.s, G.sel, target); shown = preview ? preview.state : target; }
+    if (target) { preview = E.jump(G.s, G.sel, target, G.used); shown = preview ? preview.state : target; }
     $('screen').querySelectorAll('[data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === t.tab); b.disabled = (b.dataset.tab !== 'fut' && !G.hist.length) || (G.mode === 'puzzle' && b.dataset.tab !== 'past'); });
     $('screen').querySelectorAll('[data-line]').forEach(b => b.classList.toggle('on', +b.dataset.line === t.line));
     $('lines').style.display = t.tab === 'past' ? 'none' : 'flex';
-    let text = !target ? 'Вариация ещё считается…' : t.tab === 'past' ? `Назад на ${n - t.i} полуход(ов)` : t.tab === 'fut' ? `Вперёд на ${t.i + 1} из ${n} полуходов` : `Прошлая вариация: полуход ${t.i + 1} из ${n}`;
-    if (target && !preview) text += ' · сюда прыгнуть нельзя';
+    let text = !target ? 'Вариация ещё считается…' : t.tab === 'past' ? `Назад на ${n - t.i} полуход(ов) · всё после этого сотрётся` : t.tab === 'fut' ? `Вперёд на ${t.i + 1} из ${n} полуходов` : `Прошлая вариация: полуход ${t.i + 1} из ${n}`;
+    if (target && G.used.includes(E.key(target))) text += ' · 🔒 момент уже использован';
+    else if (target && !preview) text += ' · сюда прыгнуть нельзя';
     else if (preview && preview.eaten) text += ` · съест ${preview.eaten.c === G.s.turn ? 'свою' : 'чужую'} фигуру!`;
     $('info').textContent = text; $('jump').disabled = !preview;
   }
+  const tl = $('timeline'), past = G.hist.length, at = G.tm && G.tm.tab === 'past' ? G.tm.i : -1;
+  tl.innerHTML = `<span>Ход ${Math.floor(past / 2) + 1}</span><div class="dots">${G.hist.map((s, i) => `<i class="${i === at ? 'at' : G.used.includes(E.key(s)) ? 'lock' : ''}"></i>`).join('')}<i class="now"></i></div><span>🔒 ${G.used.length / 2}</span>`;
+  tl.querySelector('.dots').scrollLeft = 1e6;
   $('tp').style.display = G.tm ? 'block' : 'none';
+  if (G.tm && !$('screen').classList.contains('timing')) scrollTo(0, 0);
+  $('screen').classList.toggle('timing', !!G.tm);
   $('tm').parentNode.style.display = G.tm ? 'none' : 'flex'; $('status').style.display = G.tm ? 'none' : 'block';
   $('tm').disabled = G.sel === null || !!G.tm || !!G.over;
   $('tm').textContent = G.sel === null ? '⏳ Выбери фигуру для прыжка' : '⏳ Машина времени';

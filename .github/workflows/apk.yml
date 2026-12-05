@@ -20,4 +20,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: chess.meltiverse, path: chess.meltiverse.apk }
       - env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "v2.0.${{ github.run_number }}" chess.meltiverse.apk --title "chess.meltiverse 2.0.${{ github.run_number }}" --notes "Скачай chess.meltiverse.apk и установи на Android."
+        run: gh release create "v3.0.${{ github.run_number }}" chess.meltiverse.apk --title "chess.meltiverse 3.0.${{ github.run_number }}" --notes "Скачай chess.meltiverse.apk и установи на Android."
